@@ -35,6 +35,7 @@ import type {
   RegisterInput,
   Service,
   ServiceInput,
+  ServiceUseResult,
   Transaction,
   UserProfile
 } from './api.schemas';
@@ -500,6 +501,76 @@ export function useListServices<TData = Awaited<ReturnType<typeof listServices>>
 
 
 
+
+export const getUseServiceUrl = (id: number,) => {
+
+
+
+
+  return `/api/services/${id}/use`
+}
+
+/**
+ * @summary Use a service (deducts credits)
+ */
+export const useService = async (id: number, options?: RequestInit): Promise<ServiceUseResult> => {
+
+  return customFetch<ServiceUseResult>(getUseServiceUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getUseServiceMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof useService>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof useService>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['useService'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof useService>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  useService(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UseServiceMutationResult = NonNullable<Awaited<ReturnType<typeof useService>>>
+
+    export type UseServiceMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Use a service (deducts credits)
+ */
+export const useUseService = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof useService>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof useService>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getUseServiceMutationOptions(options));
+    }
 
 export const getVerifyPaymentUrl = () => {
 

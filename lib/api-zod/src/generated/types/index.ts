@@ -21,6 +21,7 @@ export * from './paymentVerifyResult';
 export * from './registerInput';
 export * from './service';
 export * from './serviceInput';
+export * from './serviceUseResult';
 export * from './transaction';
 export * from './transactionStatus';
 export * from './userProfile';

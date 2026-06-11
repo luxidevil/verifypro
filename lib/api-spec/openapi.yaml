@@ -138,8 +138,6 @@ paths:
       operationId: listServices
       tags: [services]
       summary: List all active services
-      security:
-        - bearerAuth: []
       responses:
         "200":
           description: Services list
@@ -149,6 +147,45 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/Service"
+
+  /services/{id}/use:
+    post:
+      operationId: useService
+      tags: [services]
+      summary: Use a service (deducts credits)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Service used successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceUseResult"
+        "400":
+          description: Insufficient credits or service inactive
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Service not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /payments/verify:
     post:
@@ -650,6 +687,24 @@ components:
           description: Amount to add (positive) or subtract (negative)
         reason:
           type: ["string", "null"]
+
+    ServiceUseResult:
+      type: object
+      properties:
+        referenceId:
+          type: string
+          description: Unique verification reference ID
+        serviceName:
+          type: string
+        creditsDeducted:
+          type: integer
+        newBalance:
+          type: integer
+      required:
+        - referenceId
+        - serviceName
+        - creditsDeducted
+        - newBalance
 
     AdminStats:
       type: object

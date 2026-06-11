@@ -132,6 +132,14 @@ export interface CreditAdjustment {
   reason?: string | null;
 }
 
+export interface ServiceUseResult {
+  /** Unique verification reference ID */
+  referenceId: string;
+  serviceName: string;
+  creditsDeducted: number;
+  newBalance: number;
+}
+
 export interface AdminStats {
   totalUsers: number;
   totalCreditsIssued: number;

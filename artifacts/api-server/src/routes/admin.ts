@@ -68,7 +68,7 @@ router.post("/admin/users", adminMiddleware, async (req, res) => {
 
 router.patch("/admin/users/:id/credits", adminMiddleware, async (req, res) => {
   try {
-    const id = parseInt(req.params.id, 10);
+    const id = parseInt(String(req.params.id), 10);
     if (isNaN(id)) {
       res.status(400).json({ error: "Invalid user id" });
       return;
@@ -158,7 +158,7 @@ router.post("/admin/services", adminMiddleware, async (req, res) => {
 
 router.patch("/admin/services/:id", adminMiddleware, async (req, res) => {
   try {
-    const id = parseInt(req.params.id, 10);
+    const id = parseInt(String(req.params.id), 10);
     if (isNaN(id)) {
       res.status(400).json({ error: "Invalid service id" });
       return;
@@ -195,7 +195,7 @@ router.patch("/admin/services/:id", adminMiddleware, async (req, res) => {
 
 router.delete("/admin/services/:id", adminMiddleware, async (req, res) => {
   try {
-    const id = parseInt(req.params.id, 10);
+    const id = parseInt(String(req.params.id), 10);
     if (isNaN(id)) {
       res.status(400).json({ error: "Invalid service id" });
       return;

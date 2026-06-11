@@ -1,15 +1,16 @@
 import { useState } from "react";
-import { useAdminListUsers, useAdminAdjustCredits } from "@workspace/api-client-react";
+import { useAdminListUsers, useAdminAdjustCredits, useAdminCreateUser } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { Users, MoreVertical, Coins, Settings, Database } from "lucide-react";
+import { Users, MoreVertical, Coins, Database, UserPlus } from "lucide-react";
 import { format } from "date-fns";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
@@ -25,44 +26,65 @@ export default function AdminUsers() {
   const [delta, setDelta] = useState("");
   const [reason, setReason] = useState("");
 
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [newUser, setNewUser] = useState({ email: "", password: "", name: "", credits: "0", isAdmin: false });
+
   const adjustMutation = useAdminAdjustCredits();
+  const createMutation = useAdminCreateUser();
 
   const handleAdjustCredits = () => {
     if (!selectedUser) return;
-    
     const numDelta = parseInt(delta);
     if (isNaN(numDelta)) {
       toast({ title: "Invalid amount", variant: "destructive" });
       return;
     }
-
-    adjustMutation.mutate({
-      id: selectedUser.id,
-      data: { delta: numDelta, reason }
-    }, {
+    adjustMutation.mutate({ id: selectedUser.id, data: { delta: numDelta, reason } }, {
       onSuccess: () => {
         toast({ title: "Credits adjusted successfully" });
         setIsAdjustOpen(false);
         queryClient.invalidateQueries({ queryKey: ["admin-users"] });
-        setDelta("");
-        setReason("");
+        setDelta(""); setReason("");
       },
-      onError: () => {
-        toast({ title: "Failed to adjust credits", variant: "destructive" });
-      }
+      onError: () => toast({ title: "Failed to adjust credits", variant: "destructive" }),
     });
   };
 
-  const openAdjustModal = (user: any) => {
-    setSelectedUser(user);
-    setIsAdjustOpen(true);
+  const handleCreateUser = () => {
+    if (!newUser.email || !newUser.password || !newUser.name) {
+      toast({ title: "Email, password, and name are required", variant: "destructive" });
+      return;
+    }
+    createMutation.mutate({
+      data: {
+        email: newUser.email,
+        password: newUser.password,
+        name: newUser.name,
+        credits: parseInt(newUser.credits) || 0,
+        isAdmin: newUser.isAdmin,
+      }
+    }, {
+      onSuccess: () => {
+        toast({ title: "User created successfully" });
+        setIsCreateOpen(false);
+        queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+        setNewUser({ email: "", password: "", name: "", credits: "0", isAdmin: false });
+      },
+      onError: (err: any) => toast({ title: err?.message || "Failed to create user", variant: "destructive" }),
+    });
   };
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-6xl">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight mb-2">User Management</h1>
-        <p className="text-muted-foreground">View users and manually adjust credit balances.</p>
+      <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight mb-2">User Management</h1>
+          <p className="text-muted-foreground">View users, create accounts, and adjust credit balances.</p>
+        </div>
+        <Button className="gap-2" onClick={() => setIsCreateOpen(true)}>
+          <UserPlus className="w-4 h-4" />
+          Create User
+        </Button>
       </div>
 
       <Card>
@@ -76,9 +98,7 @@ export default function AdminUsers() {
           {isLoading ? (
             <div className="text-center py-8 text-muted-foreground">Loading users...</div>
           ) : !users?.length ? (
-            <div className="text-center py-12 text-muted-foreground border rounded-lg border-dashed">
-              No users found.
-            </div>
+            <div className="text-center py-12 text-muted-foreground border rounded-lg border-dashed">No users found.</div>
           ) : (
             <div className="rounded-md border">
               <Table>
@@ -125,7 +145,7 @@ export default function AdminUsers() {
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={() => openAdjustModal(user)}>
+                            <DropdownMenuItem onClick={() => { setSelectedUser(user); setIsAdjustOpen(true); }}>
                               <Coins className="mr-2 h-4 w-4" />
                               Adjust Credits
                             </DropdownMenuItem>
@@ -141,41 +161,67 @@ export default function AdminUsers() {
         </CardContent>
       </Card>
 
+      {/* Adjust credits dialog */}
       <Dialog open={isAdjustOpen} onOpenChange={setIsAdjustOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Adjust Credits</DialogTitle>
             <DialogDescription>
-              Modify balance for {selectedUser?.name} ({selectedUser?.email}). Current balance: {selectedUser?.credits}
+              Modify balance for {selectedUser?.name} ({selectedUser?.email}). Current balance: {selectedUser?.credits?.toLocaleString()}
             </DialogDescription>
           </DialogHeader>
-          
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
               <Label htmlFor="delta">Amount (+ or -)</Label>
-              <Input 
-                id="delta" 
-                type="number" 
-                placeholder="e.g. 500 or -100" 
-                value={delta}
-                onChange={(e) => setDelta(e.target.value)}
-              />
+              <Input id="delta" type="number" placeholder="e.g. 500 or -100" value={delta} onChange={(e) => setDelta(e.target.value)} />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="reason">Reason (Optional)</Label>
-              <Input 
-                id="reason" 
-                placeholder="e.g. Manual override, refund" 
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-              />
+              <Input id="reason" placeholder="e.g. Manual override, refund" value={reason} onChange={(e) => setReason(e.target.value)} />
             </div>
           </div>
-          
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsAdjustOpen(false)}>Cancel</Button>
             <Button onClick={handleAdjustCredits} disabled={adjustMutation.isPending || !delta}>
               {adjustMutation.isPending ? "Applying..." : "Apply Adjustment"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Create user dialog */}
+      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create New User</DialogTitle>
+            <DialogDescription>Add a new user account to the platform.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="new-name">Full Name</Label>
+              <Input id="new-name" placeholder="John Doe" value={newUser.name} onChange={(e) => setNewUser((u) => ({ ...u, name: e.target.value }))} />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="new-email">Email</Label>
+              <Input id="new-email" type="email" placeholder="user@example.com" value={newUser.email} onChange={(e) => setNewUser((u) => ({ ...u, email: e.target.value }))} />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="new-password">Password</Label>
+              <Input id="new-password" type="password" placeholder="Min. 6 characters" value={newUser.password} onChange={(e) => setNewUser((u) => ({ ...u, password: e.target.value }))} />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="new-credits">Starting Credits</Label>
+              <Input id="new-credits" type="number" placeholder="0" value={newUser.credits} onChange={(e) => setNewUser((u) => ({ ...u, credits: e.target.value }))} />
+            </div>
+            <div className="flex items-center gap-3">
+              <Switch id="new-admin" checked={newUser.isAdmin} onCheckedChange={(v) => setNewUser((u) => ({ ...u, isAdmin: v }))} />
+              <Label htmlFor="new-admin">Admin account</Label>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsCreateOpen(false)}>Cancel</Button>
+            <Button onClick={handleCreateUser} disabled={createMutation.isPending}>
+              {createMutation.isPending ? "Creating..." : "Create User"}
             </Button>
           </DialogFooter>
         </DialogContent>

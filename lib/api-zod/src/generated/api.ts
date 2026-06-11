@@ -88,6 +88,21 @@ export const ListServicesResponse = zod.array(ListServicesResponseItem)
 
 
 /**
+ * @summary Use a service (deducts credits)
+ */
+export const UseServiceParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UseServiceResponse = zod.object({
+  "referenceId": zod.string().describe('Unique verification reference ID'),
+  "serviceName": zod.string(),
+  "creditsDeducted": zod.number(),
+  "newBalance": zod.number()
+})
+
+
+/**
  * @summary Verify a USDT BEP20 transaction and add credits
  */
 export const VerifyPaymentBody = zod.object({
