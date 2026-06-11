@@ -1,0 +1,1 @@
+- [VerifyPro platform architecture](verifypro-arch.md) — JWT auth + Drizzle ORM + BSCScan USDT BEP20 credits platform; key import/seeding quirks.
