@@ -4,15 +4,10 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import { AuthProvider, useAuth } from "@/lib/auth";
+import { ThemeProvider } from "@/lib/theme";
 import { setupApi } from "@/lib/api-setup";
 import { Layout } from "@/components/layout";
 import { DotGrid } from "@/components/dot-grid";
-
-setupApi();
-
-const queryClient = new QueryClient();
-
-// Pages
 import Landing from "@/pages/landing";
 import Login from "@/pages/auth/login";
 import Register from "@/pages/auth/register";
@@ -23,7 +18,11 @@ import AdminDashboard from "@/pages/admin";
 import AdminUsers from "@/pages/admin/users";
 import AdminServices from "@/pages/admin/services";
 
-function ProtectedRoute({ component: Component, adminOnly = false }: { component: any, adminOnly?: boolean }) {
+setupApi();
+
+const queryClient = new QueryClient();
+
+function ProtectedRoute({ component: Component, adminOnly = false }: { component: any; adminOnly?: boolean }) {
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
@@ -48,18 +47,18 @@ function Router() {
         <Route path="/" component={Landing} />
         <Route path="/login" component={Login} />
         <Route path="/register" component={Register} />
-        
+
         <Route path="/dashboard">
           <ProtectedRoute component={Dashboard} />
         </Route>
-        
+
         <Route path="/pay">
           <ProtectedRoute component={Pay} />
         </Route>
         <Route path="/history">
           <ProtectedRoute component={History} />
         </Route>
-        
+
         <Route path="/admin">
           <ProtectedRoute component={AdminDashboard} adminOnly />
         </Route>
@@ -69,7 +68,7 @@ function Router() {
         <Route path="/admin/services">
           <ProtectedRoute component={AdminServices} adminOnly />
         </Route>
-        
+
         <Route component={NotFound} />
       </Switch>
     </Layout>
@@ -78,17 +77,19 @@ function Router() {
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <TooltipProvider>
-          <DotGrid />
-          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-            <Router />
-          </WouterRouter>
-          <Toaster />
-        </TooltipProvider>
-      </AuthProvider>
-    </QueryClientProvider>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <TooltipProvider>
+            <DotGrid />
+            <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+              <Router />
+            </WouterRouter>
+            <Toaster />
+          </TooltipProvider>
+        </AuthProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
   );
 }
 
